@@ -1,0 +1,7 @@
+#!/bin/sh
+# Builds and tests every module on Java 21, in a container. Dependencies stay in the tutorial-cache volume.
+set -eu
+cd "$(dirname "$0")"
+exec docker run --rm -v "$PWD":/work -w /work -v tutorial-cache:/cache \
+  maven@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320 \
+  mvn -B -ntp -Dmaven.repo.local=/cache/m2 clean verify

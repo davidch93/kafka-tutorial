@@ -13,10 +13,12 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <maven.compiler.release>21</maven.compiler.release>
-        <kafka.version>4.0.0</kafka.version>
+        <kafka.version>4.4.0</kafka.version>
         <hbase.version>2.6.1-hadoop3</hbase.version>
         <jackson.version>2.18.2</jackson.version>
         <logback.version>1.5.12</logback.version>
+        <slf4j.version>2.0.17</slf4j.version>
+        <junit.version>5.11.4</junit.version>
     </properties>
 
     <build>

@@ -2,8 +2,6 @@ package com.dch.tutorial.kafka.hbase;
 
 import com.dch.tutorial.kafka.config.HBaseConfig;
 import com.dch.tutorial.kafka.model.User;
-import org.apache.hadoop.hbase.HColumnDescriptor;
-import org.apache.hadoop.hbase.HTableDescriptor;
 import org.apache.hadoop.hbase.TableName;
 import org.apache.hadoop.hbase.client.*;
 import org.apache.hadoop.hbase.util.Bytes;
@@ -57,9 +55,10 @@ public class HBaseClientOperations {
      */
     public void createTable() throws IOException {
         Connection connection = HBaseConfig.getConnection();
-        HTableDescriptor tableDescriptor = new HTableDescriptor(TableName.valueOf(TABLE_NAME));
-        tableDescriptor.addFamily(new HColumnDescriptor("name"));
-        tableDescriptor.addFamily(new HColumnDescriptor("contactInfo"));
+        TableDescriptor tableDescriptor = TableDescriptorBuilder.newBuilder(TableName.valueOf(TABLE_NAME))
+                .setColumnFamily(ColumnFamilyDescriptorBuilder.of("name"))
+                .setColumnFamily(ColumnFamilyDescriptorBuilder.of("contactInfo"))
+                .build();
         connection.getAdmin().createTable(tableDescriptor);
     }
 
@@ -77,9 +76,9 @@ public class HBaseClientOperations {
         users.forEach(user -> {
             try {
                 Put put = new Put(Bytes.toBytes(user.getId()));
-                put.addImmutable(FAMILY_NAME, QUALIFIER_FIRST, Bytes.toBytes(user.getFirstName()));
-                put.addImmutable(FAMILY_NAME, QUALIFIER_LAST, Bytes.toBytes(user.getLastName()));
-                put.addImmutable(FAMILY_CONTACT_INFO, QUALIFIER_EMAIL, Bytes.toBytes(user.getEmail()));
+                put.addColumn(FAMILY_NAME, QUALIFIER_FIRST, Bytes.toBytes(user.getFirstName()));
+                put.addColumn(FAMILY_NAME, QUALIFIER_LAST, Bytes.toBytes(user.getLastName()));
+                put.addColumn(FAMILY_CONTACT_INFO, QUALIFIER_EMAIL, Bytes.toBytes(user.getEmail()));
                 table.put(put);
             } catch (IOException e) {
                 e.printStackTrace();

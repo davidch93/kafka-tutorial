@@ -2,7 +2,7 @@ package com.dch.tutorial.kafka.deserializer;
 
 import com.dch.tutorial.kafka.model.User;
 import org.apache.kafka.common.serialization.Deserializer;
-import org.codehaus.jackson.map.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.util.Map;

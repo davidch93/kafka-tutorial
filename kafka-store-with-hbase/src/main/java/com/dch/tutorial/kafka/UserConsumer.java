@@ -11,6 +11,7 @@ import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.common.serialization.LongDeserializer;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -63,7 +64,7 @@ public class UserConsumer {
         boolean stopped = false;
 
         while (!stopped) {
-            final ConsumerRecords<Long, User> consumerRecords = consumer.poll(1000);
+            final ConsumerRecords<Long, User> consumerRecords = consumer.poll(Duration.ofSeconds(1));
 
             if (consumerRecords.isEmpty()) {
                 noRecordsCount++;

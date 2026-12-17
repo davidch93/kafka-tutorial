@@ -16,15 +16,28 @@ public class HBaseConfig {
 
     private static Connection connection;
 
-    public static Connection getConnection() {
-        try {
-            if (connection == null || connection.isClosed()) {
-                Configuration config = HBaseConfiguration.create();
-                connection = ConnectionFactory.createConnection(config);
+    /**
+     * @return An open connection.
+     * @throws IOException When HBase can't be reached.
+     */
+    public static synchronized Connection getConnection() throws IOException {
+        if (connection == null || connection.isClosed()) {
+            try {
+                connection = ConnectionFactory.createConnection(HBaseConfiguration.create());
+            } catch (IOException e) {
+                throw new IOException("HBase is not running. " + e.getMessage(), e);
             }
-        } catch (IOException e) {
-            System.out.println("HBase is not running." + e.getMessage());
         }
         return connection;
+    }
+
+    /**
+     * Close the shared connection, if any.
+     */
+    public static synchronized void close() throws IOException {
+        if (connection != null) {
+            connection.close();
+            connection = null;
+        }
     }
 }

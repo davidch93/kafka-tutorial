@@ -45,28 +45,42 @@ public class KafkaConsumerWithObjectExample {
      * Method used to run Kafka Consumer.
      */
     public void runConsumer() {
-        final Consumer<Long, User> consumer = createConsumer();
+        runConsumer(createConsumer(), 100);
+    }
 
-        final int giveUp = 100;
-        int noRecordsCount = 0;
-        boolean stopped = false;
+    /**
+     * Consume until no record arrived for more than {@code giveUp} polls. Tombstones are skipped.
+     * The consumer is always closed.
+     *
+     * @param consumer Consumer, already subscribed or assigned.
+     * @param giveUp   Number of empty polls to tolerate before stopping.
+     */
+    void runConsumer(final Consumer<Long, User> consumer, final int giveUp) {
+        try {
+            int noRecordsCount = 0;
+            boolean stopped = false;
 
-        while (!stopped) {
-            final ConsumerRecords<Long, User> consumerRecords = consumer.poll(Duration.ofSeconds(1));
+            while (!stopped) {
+                final ConsumerRecords<Long, User> consumerRecords = consumer.poll(Duration.ofSeconds(1));
 
-            if (consumerRecords.isEmpty()) {
-                noRecordsCount++;
-                if (noRecordsCount > giveUp)
-                    stopped = true;
-            } else {
-                consumerRecords.forEach(record -> {
-                    System.out.printf("Consumer Record:(%d, %s, %d, %d)\n", record.key(), record.value().toString(),
-                            record.partition(), record.offset());
-                });
+                if (consumerRecords.isEmpty()) {
+                    noRecordsCount++;
+                    if (noRecordsCount > giveUp)
+                        stopped = true;
+                } else {
+                    consumerRecords.forEach(record -> {
+                        if (record.value() == null) {
+                            return; // tombstone
+                        }
+                        System.out.printf("Consumer Record:(%d, %s, %d, %d)\n", record.key(), record.value().toString(),
+                                record.partition(), record.offset());
+                    });
+                }
+                consumer.commitSync();
             }
-            consumer.commitAsync();
+            System.out.println("DONE");
+        } finally {
+            consumer.close();
         }
-        consumer.close();
-        System.out.println("DONE");
     }
 }

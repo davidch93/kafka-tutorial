@@ -8,6 +8,7 @@ import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.common.serialization.LongDeserializer;
 
+import java.time.Duration;
 import java.util.Collections;
 import java.util.Properties;
 
@@ -51,7 +52,7 @@ public class KafkaConsumerWithObjectExample {
         boolean stopped = false;
 
         while (!stopped) {
-            final ConsumerRecords<Long, User> consumerRecords = consumer.poll(1000);
+            final ConsumerRecords<Long, User> consumerRecords = consumer.poll(Duration.ofSeconds(1));
 
             if (consumerRecords.isEmpty()) {
                 noRecordsCount++;

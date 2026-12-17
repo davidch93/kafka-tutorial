@@ -7,14 +7,36 @@
     <version>1.0.0</version>
     <packaging>pom</packaging>
     <name>Kafka Tutorial</name>
-    <description>Tutorial project for Kafka with Java 8.</description>
+    <description>Tutorial project for Kafka with Java 21.</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <maven.compiler.source>1.8</maven.compiler.source>
-        <maven.compiler.target>1.8</maven.compiler.target>
+        <maven.compiler.release>21</maven.compiler.release>
+        <kafka.version>4.0.0</kafka.version>
+        <hbase.version>2.6.1-hadoop3</hbase.version>
+        <jackson.version>2.18.2</jackson.version>
+        <logback.version>1.5.12</logback.version>
     </properties>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <configuration>
+                        <showDeprecation>true</showDeprecation>
+                        <compilerArgs>
+                            <arg>-Xlint:deprecation</arg>
+                            <arg>-Xlint:removal</arg>
+                            <arg>-Werror</arg>
+                        </compilerArgs>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
 
     <modules>
         <module>kafka-simple-producer-consumer</module>

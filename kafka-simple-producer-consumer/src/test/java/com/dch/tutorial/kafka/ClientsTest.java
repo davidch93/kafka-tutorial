@@ -114,4 +114,16 @@ class ClientsTest {
         assertEquals("broker down", e.getCause().getMessage());
         assertTrue(producer.closed());
     }
+
+    @Test
+    void consumersDoNotAutoCommit() {
+        // A closing consumer with auto commit would commit the positions of a batch that failed.
+        assertFalse(autoCommit(new KafkaConsumerExample().consumerProperties()));
+        assertFalse(autoCommit(new KafkaConsumerWithObjectExample().consumerProperties()));
+    }
+
+    private static boolean autoCommit(java.util.Properties props) {
+        return new org.apache.kafka.clients.consumer.ConsumerConfig(props)
+                .getBoolean(org.apache.kafka.clients.consumer.ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG);
+    }
 }

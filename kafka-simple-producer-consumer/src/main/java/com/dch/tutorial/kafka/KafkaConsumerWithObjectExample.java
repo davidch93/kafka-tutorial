@@ -22,16 +22,25 @@ public class KafkaConsumerWithObjectExample {
     }
 
     /**
-     * Method used to create Kafka Consumer.
-     *
-     * @return {@link KafkaConsumer}
+     * Properties of the consumer. Auto commit is off: a close must not commit a batch that was not handled.
      */
-    private Consumer<Long, User> createConsumer() {
+    Properties consumerProperties() {
         final Properties props = new Properties();
         props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, BOOTSTRAP_SERVERS);
         props.put(ConsumerConfig.GROUP_ID_CONFIG, "KafkaConsumerExample");
         props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, LongDeserializer.class.getName());
         props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, UserDeserializer.class.getName());
+        props.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, "false"); // offsets are committed by hand only
+        return props;
+    }
+
+    /**
+     * Method used to create Kafka Consumer.
+     *
+     * @return {@link KafkaConsumer}
+     */
+    private Consumer<Long, User> createConsumer() {
+        final Properties props = consumerProperties();
 
         // Create the consumer using props.
         final Consumer<Long, User> consumer = new KafkaConsumer<>(props);

@@ -114,4 +114,11 @@ class UserConsumerTest {
         assertThrows(org.apache.kafka.common.errors.SerializationException.class,
                 () -> new UserDeserializer().deserialize("t", "nope".getBytes(StandardCharsets.UTF_8)));
     }
+
+    @Test
+    void consumerDoesNotAutoCommit() {
+        // A closing consumer with auto commit would commit the positions of a batch that failed.
+        assertFalse(new org.apache.kafka.clients.consumer.ConsumerConfig(UserConsumer.consumerProperties())
+                .getBoolean(org.apache.kafka.clients.consumer.ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG));
+    }
 }

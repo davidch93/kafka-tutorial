@@ -38,7 +38,10 @@ public class KafkaProducerWithObjectExample {
      * @throws Exception If error occurred when send message.
      */
     public void runProducerSync(final int sendMessageCount) throws Exception {
-        final Producer<Long, User> producer = createProducer();
+        runProducerSync(createProducer(), sendMessageCount);
+    }
+
+    void runProducerSync(final Producer<Long, User> producer, final int sendMessageCount) throws Exception {
         long time = System.currentTimeMillis();
 
         try {

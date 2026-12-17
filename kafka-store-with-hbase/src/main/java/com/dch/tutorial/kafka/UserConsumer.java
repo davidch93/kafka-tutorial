@@ -2,8 +2,8 @@ package com.dch.tutorial.kafka;
 
 import com.dch.tutorial.kafka.deserializer.UserDeserializer;
 import com.dch.tutorial.kafka.hbase.HBaseClientOperations;
+import com.dch.tutorial.kafka.hbase.UserStore;
 import com.dch.tutorial.kafka.model.User;
-import org.apache.hadoop.hbase.TableName;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
@@ -27,8 +27,25 @@ public class UserConsumer {
     private final static String TOPIC = "my-failsafe-topic";
     private final static String BOOTSTRAP_SERVERS = "localhost:9092,localhost:9093,localhost:9094";
 
-    public static void main(String... args) throws Exception {
-        new UserConsumer().runConsumer();
+    private final UserStore store;
+    private final int giveUp;
+
+    public UserConsumer(UserStore store, int giveUp) {
+        this.store = store;
+        this.giveUp = giveUp;
+    }
+
+    public static void main(String... args) {
+        try (UserStore store = new HBaseClientOperations()) {
+            store.init();
+            new UserConsumer(store, 100).runConsumer(createConsumer());
+        } catch (IOException e) {
+            System.err.println("Can't use HBase: " + e.getMessage());
+            System.exit(1);
+        } catch (Exception e) {
+            System.err.println("Consumer stopped: " + e);
+            System.exit(1);
+        }
     }
 
     /**
@@ -36,7 +53,7 @@ public class UserConsumer {
      *
      * @return {@link KafkaConsumer}
      */
-    private Consumer<Long, User> createConsumer() {
+    private static Consumer<Long, User> createConsumer() {
         final Properties props = new Properties();
         props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, BOOTSTRAP_SERVERS);
         props.put(ConsumerConfig.GROUP_ID_CONFIG, "UserConsumer");
@@ -50,41 +67,45 @@ public class UserConsumer {
     }
 
     /**
-     * Method used to run Kafka Consumer.
+     * Consume until no record arrived for more than {@code giveUp} polls, storing each batch.
+     * When storing a batch fails, nothing of that batch is committed and the failure is thrown,
+     * so the batch is read again after a restart. The consumer is always closed.
      *
-     * @throws IOException If error occurred when Kafka failed to consume data.
+     * @param consumer Consumer, already subscribed or assigned.
+     * @throws IOException If the store failed.
      */
-    public void runConsumer() throws IOException {
-        final HBaseClientOperations clientOperations = new HBaseClientOperations();
-        clientOperations.initHBase(clientOperations);
+    public void runConsumer(final Consumer<Long, User> consumer) throws IOException {
+        try {
+            int noRecordsCount = 0;
+            boolean stopped = false;
 
-        final Consumer<Long, User> consumer = createConsumer();
-        final int giveUp = 100;
-        int noRecordsCount = 0;
-        boolean stopped = false;
+            while (!stopped) {
+                final ConsumerRecords<Long, User> consumerRecords = consumer.poll(Duration.ofSeconds(1));
 
-        while (!stopped) {
-            final ConsumerRecords<Long, User> consumerRecords = consumer.poll(Duration.ofSeconds(1));
-
-            if (consumerRecords.isEmpty()) {
-                noRecordsCount++;
-                if (noRecordsCount > giveUp)
-                    stopped = true;
-            } else {
-                List<User> users = new ArrayList<>();
-                consumerRecords.forEach(record -> {
-                    System.out.printf("Consumer Record:(%d, %s, %d, %d)\n", record.key(), record.value().toString(),
-                            record.partition(), record.offset());
-                    users.add(record.value());
-                });
-                clientOperations.put(TableName.valueOf(HBaseClientOperations.TABLE_NAME), users);
-                clientOperations.scan(TableName.valueOf(HBaseClientOperations.TABLE_NAME))
-                        .forEach(user -> System.out.println("-----" + user.toString()));
+                if (consumerRecords.isEmpty()) {
+                    noRecordsCount++;
+                    if (noRecordsCount > giveUp)
+                        stopped = true;
+                } else {
+                    List<User> users = new ArrayList<>();
+                    consumerRecords.forEach(record -> {
+                        if (record.value() == null) {
+                            return; // tombstone
+                        }
+                        System.out.printf("Consumer Record:(%d, %s, %d, %d)\n", record.key(), record.value().toString(),
+                                record.partition(), record.offset());
+                        users.add(record.value());
+                    });
+                    store.put(users);
+                    store.scan().forEach(user -> System.out.println("-----" + user.toString()));
+                    consumer.commitSync();
+                }
             }
-            consumer.commitAsync();
+            consumer.commitSync();
+            store.deleteTable();
+            System.out.println("DONE");
+        } finally {
+            consumer.close();
         }
-        clientOperations.deleteTable(TableName.valueOf(HBaseClientOperations.TABLE_NAME));
-        consumer.close();
-        System.out.println("DONE");
     }
 }

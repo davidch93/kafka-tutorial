@@ -1,6 +1,7 @@
 package com.dch.tutorial.kafka.serializer;
 
 import com.dch.tutorial.kafka.model.User;
+import org.apache.kafka.common.errors.SerializationException;
 import org.apache.kafka.common.serialization.Serializer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -20,12 +21,14 @@ public class UserSerializer implements Serializer<User> {
 
     @Override
     public byte[] serialize(String topic, User data) {
+        if (data == null) {
+            return null;
+        }
         try {
             return new ObjectMapper().writeValueAsBytes(data);
         } catch (IOException e) {
-            e.printStackTrace();
+            throw new SerializationException("Can't serialize " + data + " for topic " + topic, e);
         }
-        return null;
     }
 
     @Override

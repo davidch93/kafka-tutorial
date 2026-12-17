@@ -8,7 +8,6 @@ import org.apache.kafka.common.serialization.LongSerializer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
-import java.util.concurrent.ExecutionException;
 import java.util.stream.LongStream;
 
 public class UserProducer {
@@ -53,23 +52,24 @@ public class UserProducer {
      * @throws Exception If error occurred when send message.
      */
     public void runProducerSync(List<User> users) throws Exception {
-        final Producer<Long, User> producer = createProducer();
+        runProducerSync(createProducer(), users);
+    }
+
+    void runProducerSync(Producer<Long, User> producer, List<User> users) throws Exception {
         long time = System.currentTimeMillis();
 
-        users.forEach(user -> {
-            try {
+        try {
+            for (User user : users) {
                 ProducerRecord<Long, User> record = new ProducerRecord<>(TOPIC, user.getId(), user);
                 RecordMetadata metadata = producer.send(record).get();
 
                 long elapsedTime = System.currentTimeMillis() - time;
                 System.out.printf("sent record(key=%s value=%s) " + "meta(partition=%d, offset=%d) time=%d\n",
                         record.key(), record.value(), metadata.partition(), metadata.offset(), elapsedTime);
-            } catch (InterruptedException | ExecutionException e) {
-                e.printStackTrace();
             }
-        });
-
-        producer.flush();
-        producer.close();
+        } finally {
+            producer.flush();
+            producer.close();
+        }
     }
 }

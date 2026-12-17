@@ -7,6 +7,7 @@ import org.apache.kafka.common.serialization.StringSerializer;
 import java.util.Properties;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Simple Kafka Producer client example.
@@ -45,7 +46,10 @@ public class KafkaProducerExample {
      * @throws Exception If error occurred when send message.
      */
     public void runProducerSync(final int sendMessageCount) throws Exception {
-        final Producer<Long, String> producer = createProducer();
+        runProducerSync(createProducer(), sendMessageCount);
+    }
+
+    void runProducerSync(final Producer<Long, String> producer, final int sendMessageCount) throws Exception {
         long time = System.currentTimeMillis();
 
         try {
@@ -82,9 +86,14 @@ public class KafkaProducerExample {
      * @throws InterruptedException If error occurred when send message.
      */
     public void runProducerAsync(final int sendMessageCount) throws InterruptedException {
-        final Producer<Long, String> producer = createProducer();
+        runProducerAsync(createProducer(), sendMessageCount);
+    }
+
+    void runProducerAsync(final Producer<Long, String> producer, final int sendMessageCount)
+            throws InterruptedException {
         long time = System.currentTimeMillis();
         final CountDownLatch countDownLatch = new CountDownLatch(sendMessageCount);
+        final AtomicReference<Exception> failure = new AtomicReference<>();
 
         try {
             for (long index = time; index < time + sendMessageCount; index++) {
@@ -97,15 +106,20 @@ public class KafkaProducerExample {
                         System.out.printf("sent record(key=%s value=%s) " + "meta(partition=%d, offset=%d) time=%d\n",
                                 record.key(), record.value(), metadata.partition(), metadata.offset(), elapsedTime);
                     else
-                        exception.printStackTrace();
+                        failure.compareAndSet(null, exception);
 
                     countDownLatch.countDown();
                 });
             }
-            countDownLatch.await(25, TimeUnit.SECONDS);
+            if (!countDownLatch.await(25, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Not every record was acknowledged within 25 seconds");
+            }
         } finally {
             producer.flush();
             producer.close();
+        }
+        if (failure.get() != null) {
+            throw new IllegalStateException("Sending a record failed", failure.get());
         }
     }
 }

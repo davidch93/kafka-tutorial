@@ -15,7 +15,7 @@ import java.util.List;
  *
  * @author David.Christianto
  */
-public class HBaseClientOperations {
+public class HBaseClientOperations implements UserStore {
 
     public static final String TABLE_NAME = "user";
     public static final byte[] FAMILY_NAME = Bytes.toBytes("name");
@@ -24,26 +24,28 @@ public class HBaseClientOperations {
     public static final byte[] QUALIFIER_LAST = Bytes.toBytes("last");
     public static final byte[] QUALIFIER_EMAIL = Bytes.toBytes("email");
 
+    private final TableName tableName = TableName.valueOf(TABLE_NAME);
+
     /**
      * Method used to check if table is exist in HBase or not.
      *
-     * @param tableName {@link TableName}
      * @return true if table exists and vice versa.
      * @throws IOException Error occurred when check existing table in HBase.
      */
-    public boolean isTableExists(TableName tableName) throws IOException {
-        return HBaseConfig.getConnection().getAdmin().tableExists(tableName);
+    public boolean isTableExists() throws IOException {
+        try (Admin admin = HBaseConfig.getConnection().getAdmin()) {
+            return admin.tableExists(tableName);
+        }
     }
 
     /**
      * Method used to initialize HBase table.
      *
-     * @param clientOperations Basic HBase client operation.
      * @throws IOException If error occurred when HBase client failed to initialize table.
      */
-    public void initHBase(HBaseClientOperations clientOperations) throws IOException {
-        TableName tableName = TableName.valueOf(HBaseClientOperations.TABLE_NAME);
-        if (!isTableExists(tableName)) {
+    @Override
+    public void init() throws IOException {
+        if (!isTableExists()) {
             createTable();
         }
     }
@@ -54,12 +56,13 @@ public class HBaseClientOperations {
      * @throws IOException Error occurred when create the table.
      */
     public void createTable() throws IOException {
-        Connection connection = HBaseConfig.getConnection();
-        TableDescriptor tableDescriptor = TableDescriptorBuilder.newBuilder(TableName.valueOf(TABLE_NAME))
+        TableDescriptor tableDescriptor = TableDescriptorBuilder.newBuilder(tableName)
                 .setColumnFamily(ColumnFamilyDescriptorBuilder.of("name"))
                 .setColumnFamily(ColumnFamilyDescriptorBuilder.of("contactInfo"))
                 .build();
-        connection.getAdmin().createTable(tableDescriptor);
+        try (Admin admin = HBaseConfig.getConnection().getAdmin()) {
+            admin.createTable(tableDescriptor);
+        }
     }
 
     /**
@@ -67,37 +70,32 @@ public class HBaseClientOperations {
      * Use the `name` column family for the name. <br/>
      * Use the `contactInfo` column family for the email
      *
-     * @param tableName {@link TableName}
-     * @throws IOException
+     * @throws IOException When a write fails. Users before it may already be written; writing again is safe.
      */
-    public void put(TableName tableName, List<User> users) throws IOException {
-        Connection connection = HBaseConfig.getConnection();
-        Table table = connection.getTable(tableName);
-        users.forEach(user -> {
-            try {
+    @Override
+    public void put(List<User> users) throws IOException {
+        try (Table table = HBaseConfig.getConnection().getTable(tableName)) {
+            for (User user : users) {
                 Put put = new Put(Bytes.toBytes(user.getId()));
                 put.addColumn(FAMILY_NAME, QUALIFIER_FIRST, Bytes.toBytes(user.getFirstName()));
                 put.addColumn(FAMILY_NAME, QUALIFIER_LAST, Bytes.toBytes(user.getLastName()));
                 put.addColumn(FAMILY_CONTACT_INFO, QUALIFIER_EMAIL, Bytes.toBytes(user.getEmail()));
                 table.put(put);
-            } catch (IOException e) {
-                e.printStackTrace();
             }
-        });
+        }
     }
 
     /**
      * Method used to scan all data in selected table.
      *
-     * @param tableName {@link TableName}
      * @return List of user.
      * @throws IOException Error occurred when scanning data in HBase table.
      */
-    public List<User> scan(TableName tableName) throws IOException {
+    @Override
+    public List<User> scan() throws IOException {
         List<User> users = new ArrayList<>();
-        Connection connection = HBaseConfig.getConnection();
-        Table table = connection.getTable(tableName);
-        try (ResultScanner scanner = table.getScanner(new Scan())) {
+        try (Table table = HBaseConfig.getConnection().getTable(tableName);
+             ResultScanner scanner = table.getScanner(new Scan())) {
             for (Result result : scanner) {
                 User user = new User();
                 user.setId(Bytes.toLong(result.getRow()));
@@ -111,16 +109,25 @@ public class HBaseClientOperations {
     }
 
     /**
-     * Method used to delete the specified table.
+     * Method used to delete the table.
      *
-     * @param tableName {@link TableName} Table name to delete.
-     * @throws IOException
+     * @throws IOException Error occurred when deleting the table.
      */
-    public void deleteTable(TableName tableName) throws IOException {
-        Connection connection = HBaseConfig.getConnection();
-        if (connection.getAdmin().tableExists(tableName)) {
-            connection.getAdmin().disableTable(tableName);
-            connection.getAdmin().deleteTable(tableName);
+    @Override
+    public void deleteTable() throws IOException {
+        try (Admin admin = HBaseConfig.getConnection().getAdmin()) {
+            if (admin.tableExists(tableName)) {
+                admin.disableTable(tableName);
+                admin.deleteTable(tableName);
+            }
         }
+    }
+
+    /**
+     * Close the shared HBase connection.
+     */
+    @Override
+    public void close() throws IOException {
+        HBaseConfig.close();
     }
 }

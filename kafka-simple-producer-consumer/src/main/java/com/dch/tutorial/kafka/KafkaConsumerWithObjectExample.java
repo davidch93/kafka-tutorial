@@ -48,7 +48,7 @@ public class KafkaConsumerWithObjectExample {
      *
      * @return {@link KafkaConsumer}
      */
-    private Consumer<Long, User> createConsumer() {
+    Consumer<Long, User> createConsumer() {
         final Properties props = consumerProperties();
 
         // Create the consumer using props.

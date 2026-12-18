@@ -25,17 +25,19 @@ public class KafkaProducerWithObjectExample {
     }
 
     /**
-     * Method used to create Kafka Producer.
-     *
-     * @return {@link KafkaProducer}
+     * Properties of the producer.
      */
-    private Producer<Long, User> createProducer() {
+    Properties producerProperties() {
         Properties props = new Properties();
         props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, options.bootstrapServers());
         props.put(ProducerConfig.CLIENT_ID_CONFIG, "KafkaProducerExample");
         props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, LongSerializer.class.getName());
         props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, UserSerializer.class.getName());
-        return new KafkaProducer<>(props);
+        return props;
+    }
+
+    private Producer<Long, User> createProducer() {
+        return new KafkaProducer<>(producerProperties());
     }
 
     /**

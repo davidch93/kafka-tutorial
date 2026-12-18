@@ -66,7 +66,7 @@ public class UserConsumer {
      *
      * @return {@link KafkaConsumer}
      */
-    private static Consumer<Long, User> createConsumer(Options options) {
+    static Consumer<Long, User> createConsumer(Options options) {
         final Properties props = consumerProperties(options);
 
         // Create the consumer using props.

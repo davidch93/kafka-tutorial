@@ -66,11 +66,12 @@ public final class Options {
         return new Options(values.get("--bootstrap-servers"), values.get("--topic"), values.get("--group"));
     }
 
-    /** Usage text of an example. */
-    public static String usage(String mainClass, boolean consumer) {
+    /** Usage text of an example. A producer has no default group, and so no {@code --group}. */
+    public static String usage(String mainClass, String defaultGroup) {
         return "Usage: " + mainClass + " [--bootstrap-servers <host:port,...>] [--topic <topic>]"
-                + (consumer ? " [--group <group>]" : "") + "\n"
-                + "  defaults: --bootstrap-servers " + DEFAULT_BOOTSTRAP_SERVERS + ", --topic " + DEFAULT_TOPIC;
+                + (defaultGroup != null ? " [--group <group>]" : "") + "\n"
+                + "  defaults: --bootstrap-servers " + DEFAULT_BOOTSTRAP_SERVERS + ", --topic " + DEFAULT_TOPIC
+                + (defaultGroup != null ? ", --group " + defaultGroup : "");
     }
 
     /**
@@ -82,7 +83,7 @@ public final class Options {
             return parse(args, defaultGroup);
         } catch (IllegalArgumentException e) {
             System.err.println(e.getMessage());
-            System.err.println(usage(mainClass, defaultGroup != null));
+            System.err.println(usage(mainClass, defaultGroup));
             System.exit(2);
             return null;
         }

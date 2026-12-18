@@ -9,25 +9,35 @@ import java.util.Properties;
 
 public class KafkaProducerWithObjectExample {
 
-    private final static String TOPIC = "my-failsafe-topic";
-    private final static String BOOTSTRAP_SERVERS = "localhost:9092,localhost:9093,localhost:9094";
+    private final Options options;
+
+    public KafkaProducerWithObjectExample() {
+        this(Options.defaults(null));
+    }
+
+    public KafkaProducerWithObjectExample(Options options) {
+        this.options = options;
+    }
 
     public static void main(String... args) throws Exception {
-        new KafkaProducerWithObjectExample().runProducerSync(5);
+        new KafkaProducerWithObjectExample(Options.parseOrExit(args, "KafkaProducerWithObjectExample", null))
+                .runProducerSync(5);
     }
 
     /**
-     * Method used to create Kafka Producer.
-     *
-     * @return {@link KafkaProducer}
+     * Properties of the producer.
      */
-    private Producer<Long, User> createProducer() {
+    Properties producerProperties() {
         Properties props = new Properties();
-        props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, BOOTSTRAP_SERVERS);
+        props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, options.bootstrapServers());
         props.put(ProducerConfig.CLIENT_ID_CONFIG, "KafkaProducerExample");
         props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, LongSerializer.class.getName());
         props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, UserSerializer.class.getName());
-        return new KafkaProducer<>(props);
+        return props;
+    }
+
+    private Producer<Long, User> createProducer() {
+        return new KafkaProducer<>(producerProperties());
     }
 
     /**
@@ -50,7 +60,7 @@ public class KafkaProducerWithObjectExample {
                 user.setId(index);
                 user.setName("[Sync] Hello " + index);
 
-                final ProducerRecord<Long, User> record = new ProducerRecord<>(TOPIC, index, user);
+                final ProducerRecord<Long, User> record = new ProducerRecord<>(options.topic(), index, user);
 
                 RecordMetadata metadata = producer.send(record).get();
 

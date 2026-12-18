@@ -18,11 +18,20 @@ import java.util.Properties;
  */
 public class KafkaConsumerExample {
 
-    private final static String TOPIC = "my-failsafe-topic";
-    private final static String BOOTSTRAP_SERVERS = "localhost:9092,localhost:9093,localhost:9094";
+    static final String DEFAULT_GROUP = "KafkaConsumerExample";
+
+    private final Options options;
+
+    public KafkaConsumerExample() {
+        this(Options.defaults(DEFAULT_GROUP));
+    }
+
+    public KafkaConsumerExample(Options options) {
+        this.options = options;
+    }
 
     public static void main(String... args) throws Exception {
-        new KafkaConsumerExample().runConsumer();
+        new KafkaConsumerExample(Options.parseOrExit(args, "KafkaConsumerExample", DEFAULT_GROUP)).runConsumer();
     }
 
     /**
@@ -30,8 +39,8 @@ public class KafkaConsumerExample {
      */
     Properties consumerProperties() {
         final Properties props = new Properties();
-        props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, BOOTSTRAP_SERVERS);
-        props.put(ConsumerConfig.GROUP_ID_CONFIG, "KafkaConsumerExample");
+        props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, options.bootstrapServers());
+        props.put(ConsumerConfig.GROUP_ID_CONFIG, options.group());
         props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, LongDeserializer.class.getName());
         props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class.getName());
         props.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, "false"); // offsets are committed by hand only
@@ -43,14 +52,14 @@ public class KafkaConsumerExample {
      *
      * @return {@link KafkaConsumer}
      */
-    private Consumer<Long, String> createConsumer() {
+    Consumer<Long, String> createConsumer() {
         final Properties props = consumerProperties();
 
         // Create the consumer using props.
         final Consumer<Long, String> consumer = new KafkaConsumer<>(props);
 
         // Subscribe to the topic.
-        consumer.subscribe(Collections.singletonList(TOPIC));
+        consumer.subscribe(Collections.singletonList(options.topic()));
         return consumer;
     }
 

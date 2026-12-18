@@ -16,26 +16,36 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public class KafkaProducerExample {
 
-    private final static String TOPIC = "my-failsafe-topic";
-    private final static String BOOTSTRAP_SERVERS = "localhost:9092,localhost:9093,localhost:9094";
+    private final Options options;
+
+    public KafkaProducerExample() {
+        this(Options.defaults(null));
+    }
+
+    public KafkaProducerExample(Options options) {
+        this.options = options;
+    }
 
     public static void main(String... args) throws Exception {
-        new KafkaProducerExample().runProducerSync(5);
-        new KafkaProducerExample().runProducerAsync(5);
+        final Options options = Options.parseOrExit(args, "KafkaProducerExample", null);
+        new KafkaProducerExample(options).runProducerSync(5);
+        new KafkaProducerExample(options).runProducerAsync(5);
     }
 
     /**
-     * Method used to create Kafka Producer.
-     *
-     * @return {@link KafkaProducer}
+     * Properties of the producer.
      */
-    private Producer<Long, String> createProducer() {
+    Properties producerProperties() {
         Properties props = new Properties();
-        props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, BOOTSTRAP_SERVERS);
+        props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, options.bootstrapServers());
         props.put(ProducerConfig.CLIENT_ID_CONFIG, "KafkaProducerExample");
         props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, LongSerializer.class.getName());
         props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class.getName());
-        return new KafkaProducer<>(props);
+        return props;
+    }
+
+    private Producer<Long, String> createProducer() {
+        return new KafkaProducer<>(producerProperties());
     }
 
     /**
@@ -54,7 +64,7 @@ public class KafkaProducerExample {
 
         try {
             for (long index = time; index < time + sendMessageCount; index++) {
-                final ProducerRecord<Long, String> record = new ProducerRecord<>(TOPIC, index, "[Sync] Hello " + index);
+                final ProducerRecord<Long, String> record = new ProducerRecord<>(options.topic(), index, "[Sync] Hello " + index);
 
                 RecordMetadata metadata = producer.send(record).get();
 
@@ -97,7 +107,7 @@ public class KafkaProducerExample {
 
         try {
             for (long index = time; index < time + sendMessageCount; index++) {
-                final ProducerRecord<Long, String> record = new ProducerRecord<>(TOPIC, index,
+                final ProducerRecord<Long, String> record = new ProducerRecord<>(options.topic(), index,
                         "[Async] Hello " + index);
 
                 producer.send(record, (metadata, exception) -> {

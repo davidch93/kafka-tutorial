@@ -12,10 +12,18 @@ import java.util.stream.LongStream;
 
 public class UserProducer {
 
-    private final static String TOPIC = "my-failsafe-topic";
-    private final static String BOOTSTRAP_SERVERS = "localhost:9092,localhost:9093,localhost:9094";
+    private final Options options;
+
+    public UserProducer() {
+        this(Options.defaults(null));
+    }
+
+    public UserProducer(Options options) {
+        this.options = options;
+    }
 
     public static void main(String... args) throws Exception {
+        final Options options = Options.parseOrExit(args, "UserProducer", null);
         List<User> users = new ArrayList<>();
         long time = System.currentTimeMillis();
         LongStream.range(time, time + 5).forEach(index -> {
@@ -27,21 +35,23 @@ public class UserProducer {
             users.add(user);
         });
 
-        new UserProducer().runProducerSync(users);
+        new UserProducer(options).runProducerSync(users);
     }
 
     /**
-     * Method used to create Kafka Producer.
-     *
-     * @return {@link UserProducer}
+     * Properties of the producer.
      */
-    private Producer<Long, User> createProducer() {
+    Properties producerProperties() {
         Properties props = new Properties();
-        props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, BOOTSTRAP_SERVERS);
+        props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, options.bootstrapServers());
         props.put(ProducerConfig.CLIENT_ID_CONFIG, "KafkaProducerExample");
         props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, LongSerializer.class.getName());
         props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, UserSerializer.class.getName());
-        return new KafkaProducer<>(props);
+        return props;
+    }
+
+    private Producer<Long, User> createProducer() {
+        return new KafkaProducer<>(producerProperties());
     }
 
     /**
@@ -60,7 +70,7 @@ public class UserProducer {
 
         try {
             for (User user : users) {
-                ProducerRecord<Long, User> record = new ProducerRecord<>(TOPIC, user.getId(), user);
+                ProducerRecord<Long, User> record = new ProducerRecord<>(options.topic(), user.getId(), user);
                 RecordMetadata metadata = producer.send(record).get();
 
                 long elapsedTime = System.currentTimeMillis() - time;

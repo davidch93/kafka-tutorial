@@ -24,8 +24,7 @@ import java.util.Properties;
  */
 public class UserConsumer {
 
-    private final static String TOPIC = "my-failsafe-topic";
-    private final static String BOOTSTRAP_SERVERS = "localhost:9092,localhost:9093,localhost:9094";
+    static final String DEFAULT_GROUP = "UserConsumer";
 
     private final UserStore store;
     private final int giveUp;
@@ -36,9 +35,10 @@ public class UserConsumer {
     }
 
     public static void main(String... args) {
+        final Options options = Options.parseOrExit(args, "UserConsumer", DEFAULT_GROUP);
         try (UserStore store = new HBaseClientOperations()) {
             store.init();
-            new UserConsumer(store, 100).runConsumer(createConsumer());
+            new UserConsumer(store, 100).runConsumer(createConsumer(options));
         } catch (IOException e) {
             System.err.println("Can't use HBase: " + e.getMessage());
             System.exit(1);
@@ -51,10 +51,10 @@ public class UserConsumer {
     /**
      * Properties of the consumer. Auto commit is off: a close must not commit a batch that was not handled.
      */
-    static Properties consumerProperties() {
+    static Properties consumerProperties(Options options) {
         final Properties props = new Properties();
-        props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, BOOTSTRAP_SERVERS);
-        props.put(ConsumerConfig.GROUP_ID_CONFIG, "UserConsumer");
+        props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, options.bootstrapServers());
+        props.put(ConsumerConfig.GROUP_ID_CONFIG, options.group());
         props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, LongDeserializer.class.getName());
         props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, UserDeserializer.class.getName());
         props.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, "false"); // offsets are committed by hand only
@@ -66,12 +66,12 @@ public class UserConsumer {
      *
      * @return {@link KafkaConsumer}
      */
-    private static Consumer<Long, User> createConsumer() {
-        final Properties props = consumerProperties();
+    static Consumer<Long, User> createConsumer(Options options) {
+        final Properties props = consumerProperties(options);
 
         // Create the consumer using props.
         final Consumer<Long, User> consumer = new KafkaConsumer<>(props);
-        consumer.subscribe(Collections.singletonList(TOPIC));
+        consumer.subscribe(Collections.singletonList(options.topic()));
         return consumer;
     }
 

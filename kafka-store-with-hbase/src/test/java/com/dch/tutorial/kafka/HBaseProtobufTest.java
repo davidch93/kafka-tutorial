@@ -1,6 +1,6 @@
 package com.dch.tutorial.kafka;
 
-import org.apache.hadoop.hbase.ClusterId;
+import org.apache.hadoop.hbase.protobuf.generated.ClusterIdProtos;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -22,12 +22,16 @@ class HBaseProtobufTest {
                 .getMethod("coprocessorService"));
     }
 
+    /**
+     * The unshaded hbase-protocol classes are generated against protobuf 2.5 and run on protobuf-java at runtime.
+     */
     @Test
-    void clusterIdSurvivesAProtobufRoundTrip() throws Exception {
+    void generatedProtobuf25MessageSurvivesARoundTrip() throws Exception {
         String id = UUID.randomUUID().toString();
+        ClusterIdProtos.ClusterId message = ClusterIdProtos.ClusterId.newBuilder().setClusterId(id).build();
 
-        ClusterId back = ClusterId.parseFrom(new ClusterId(id).toByteArray());
+        ClusterIdProtos.ClusterId back = ClusterIdProtos.ClusterId.parseFrom(message.toByteArray());
 
-        assertEquals(id, back.toString());
+        assertEquals(id, back.getClusterId());
     }
 }

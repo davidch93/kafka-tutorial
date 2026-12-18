@@ -118,7 +118,7 @@ class UserConsumerTest {
     @Test
     void consumerDoesNotAutoCommit() {
         // A closing consumer with auto commit would commit the positions of a batch that failed.
-        assertFalse(new org.apache.kafka.clients.consumer.ConsumerConfig(UserConsumer.consumerProperties())
+        assertFalse(new org.apache.kafka.clients.consumer.ConsumerConfig(UserConsumer.consumerProperties(Options.defaults(UserConsumer.DEFAULT_GROUP)))
                 .getBoolean(org.apache.kafka.clients.consumer.ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG));
     }
 }

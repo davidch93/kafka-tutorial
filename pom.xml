@@ -14,12 +14,28 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <maven.compiler.release>21</maven.compiler.release>
         <kafka.version>4.4.0</kafka.version>
-        <hbase.version>2.6.1-hadoop3</hbase.version>
-        <jackson.version>2.18.2</jackson.version>
-        <logback.version>1.5.12</logback.version>
+        <hbase.version>2.6.7-hadoop3</hbase.version>
+        <jackson.version>2.23.1</jackson.version>
+        <logback.version>1.5.38</logback.version>
         <slf4j.version>2.0.17</slf4j.version>
         <junit.version>5.11.4</junit.version>
     </properties>
+
+    <!-- kafka-clients brings these compression libraries with known vulnerabilities; pin patched versions. -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>at.yawk.lz4</groupId>
+                <artifactId>lz4-java</artifactId>
+                <version>1.11.4</version>
+            </dependency>
+            <dependency>
+                <groupId>org.xerial.snappy</groupId>
+                <artifactId>snappy-java</artifactId>
+                <version>1.1.10.12</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <build>
         <pluginManagement>
